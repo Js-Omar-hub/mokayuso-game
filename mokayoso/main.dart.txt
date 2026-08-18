@@ -1,0 +1,527 @@
+import 'package:flutter/material.dart';
+import 'dart:math';
+import 'dart:async';
+
+void main() {
+  runApp(const MokayusoApp());
+}
+
+class MokayusoApp extends StatelessWidget {
+  const MokayusoApp({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return MaterialApp(
+      title: 'موكايوسو',
+      debugShowCheckedModeBanner: false,
+      builder: (context, child) {
+        return Directionality(
+          textDirection: TextDirection.rtl,
+          child: child!,
+        );
+      },
+      theme: ThemeData(
+        brightness: Brightness.dark,
+        primaryColor: Colors.redAccent,
+        scaffoldBackgroundColor: const Color(0xFF101010),
+        cardColor: const Color(0xFF1E1E1E),
+        elevatedButtonTheme: ElevatedButtonThemeData(
+          style: ElevatedButton.styleFrom(
+            backgroundColor: Colors.redAccent.shade700,
+            foregroundColor: Colors.white,
+            padding: const EdgeInsets.symmetric(vertical: 14),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(12),
+            ),
+            textStyle: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+          ),
+        ),
+      ),
+      home: const SetupScreen(),
+    );
+  }
+}
+
+// ==========================================
+// Models & Engine (البيانات والمحرك)
+// ==========================================
+
+class Player {
+  final String name;
+  String role; 
+  String character;
+  String storyRole;
+  bool isAlive = true;
+
+  Player({
+    required this.name,
+    this.role = '',
+    this.character = '',
+    this.storyRole = '',
+  });
+}
+
+class StoryEngine {
+  static final _random = Random();
+
+  static final List<String> _characters = [
+    'بواب العمارة (عم مدبولي)', 'سواق الميكروباص (سيد شبك)', 'صاحب القهوة (المعلم زكي)', 
+    'طالب كمبيوتر ساينس مطحون', 'الجار الحشري (أستاذ محسن)', 'صنايعي الدش (حودة)', 
+    'حارس الجراج (عم عبده)', 'صاحب الكشك (راضي)', 'محصل النور (شوقي)', 
+    'سواق التوكتوك (ديشا)', 'كابتن الجيم', 'مبرمج ويب سهران', 
+    'الست اللي بتراقب من البلكونة', 'دليفري المطعم السريع', 'سمسار عقارات (أبو المعاطي)', 
+    'شاب مهووس بالكورة', 'صنايعي سيارات', 'موظف أمن', 'صاحب مطعم كشري', 'مقاول أنفار'
+  ];
+
+  static final List<String> _rolesInStory = [
+    'كان بيشرب شاي في الضلمة.', 'شاف خيال بيجري على السلم بس خاف يتكلم.',
+    'كان نايم وصحي على صوت دوشة مكتومة.', 'بيدور على محفظته اللي ضاعت في نفس الوقت.',
+    'كان بيصلح عربيته تحت العمارة.', 'كان بيظبط طبق الدش على السطوح.',
+    'كان فاتح اللاب توب وبيكتب كود جافا سكريبت.', 'كان بيسمع ماتش الأهلي ومندمج.',
+    'كان بيقفل حسابات اليومية.', 'كان بيلعب جيم رعب على النت.',
+    'كان بيدور على فكة في الدرج.', 'كان بيقفل باب الشقة بالمفتاح 3 مرات.',
+    'كان بيغسل وشه عشان يفوق.', 'كان بيرتب شنطة الجيم.', 'كان بيحاول يفتح قفل علق معاه.'
+  ];
+
+  static final List<String> _locations = [
+    'على قهوة المعلم في نص الليل', 'في جراج ضلمة في المعادي', 'على السطوح بين الكراكيب', 
+    'جوا ميكروباص فاضي على الدائري', 'في مدخل عمارة قديمة', 'قدام كشك سجاير مقفول', 
+    'في حارة سد مفهاش نور', 'في كابينة أسانسير عطلان بين دورين', 'على سلم خلفي مستخبي', 
+    'جوا عربية مركونة', 'في معمل كمبيوتر الكلية', 'قدام فرع بنك مقفول', 
+    'في صالة جيم فاضية', 'محل كشري بعد نص الليل', 'في ورشة ميكانيكا'
+  ];
+
+  static final List<String> _actions = [
+    'النور قطع فجأة، ولما رجع لقينا الخزنة مسروقة', 'سمعنا صوت طعنة، ولقينا حد واقع على الأرض',
+    'حصلت خناقة على الفكة، وانتهت بضربة شومة من مجهول', 'حد كب بنزين وكان هيولع في المكان',
+    'لقينا جواب تهديد متعلق على الباب بسكينة', 'الشاشة اتكسرت ولقينا رسالة غريبة مكتوبة بالدم',
+    'حد قص كابلات الكهربا والنت عن العمارة كلها', 'سمعنا صوت قزاز بيتكسر وخطوات بتجري',
+    'لقينا الشقة متبهدلة وورق مهم مختفي', 'حد قفل الباب من بره والمكان اتملى دخان'
+  ];
+
+  static final List<String> _evidences = [
+    'لقينا كباية شاي مكسورة على الأرض وعليها بصمات.', 'حد ساب تذكرتين مترو مقطوعين.',
+    'فردة شبشب بلاستيك متقطعة.', 'ريحة كشري قوية جداً في المكان.',
+    'سبحة مقطوعة وحباتها متطورة.', 'ولاعة فضة قديمة واقعة على الأرض.',
+    'ميدالية مفاتيح عليها لوجو النادي الأهلي.', 'ورقة فيها كود برمجة مكتوب بخط الإيد.',
+    'إيصال إيداع من ماكينة البنك متكرمش.', 'كيس لب فاضي مرمي جنب الباب.'
+  ];
+
+  static final List<String> _twists = [
+    'الغريب إن كلب البواب مهوهوش خالص، كأنه يعرف الجاني!', 'الباب كان مقفول من جوه، إزاي الفاعل هرب؟',
+    'كاميرا المراقبة اتعطلت بقصد من قبلها بـ 10 دقايق.', 'لقينا ورقة مكتوب عليها "الدور عليك" في جيب الضحية.',
+    'المجرم ساب فلوس مكان الحاجة اللي سرقها!', 'موبايل الضحية رن فجأة برقم مجهول وإحنا واقفين.',
+    'الجاني قفل النور من المفتاح الرئيسي للعمارة كلها.', 'لقينا آثار عجل عربية لسه جديدة بتدل إن الجاني هرب بيها.'
+  ];
+
+  static String getRandomCharacter() => _characters[_random.nextInt(_characters.length)];
+  static String getRandomStoryRole() => _rolesInStory[_random.nextInt(_rolesInStory.length)];
+  
+  static String getRandomEvidence() {
+    return '📌 الدليل:\n${_evidences[_random.nextInt(_evidences.length)]}\n\n⚠️ اللغز:\n${_twists[_random.nextInt(_twists.length)]}';
+  }
+  
+  static String getRandomCrime() {
+    return '🚨 الحدث: ${_actions[_random.nextInt(_actions.length)]}.\n\n📍 المكان: ${_locations[_random.nextInt(_locations.length)]}.';
+  }
+}
+
+// ==========================================
+// Screens (الشاشات)
+// ==========================================
+
+class SetupScreen extends StatefulWidget {
+  const SetupScreen({super.key});
+
+  @override
+  State<SetupScreen> createState() => _SetupScreenState();
+}
+
+class _SetupScreenState extends State<SetupScreen> {
+  final List<TextEditingController> _controllers = [];
+  int playerCount = 4;
+
+  @override
+  void initState() {
+    super.initState();
+    _updateControllers();
+  }
+
+  void _updateControllers() {
+    while (_controllers.length < playerCount) {
+      _controllers.add(TextEditingController());
+    }
+    while (_controllers.length > playerCount) {
+      _controllers.removeLast();
+    }
+    setState(() {});
+  }
+
+  void _startGame() {
+    List<Player> players = [];
+    for (int i = 0; i < playerCount; i++) {
+      String name = _controllers[i].text.trim();
+      if (name.isEmpty) name = 'لاعب ${i + 1}';
+      players.add(Player(name: name));
+    }
+
+    int mokayusoCount = (playerCount >= 9) ? 3 : (playerCount >= 6 ? 2 : 1);
+    List<String> roles = List.generate(mokayusoCount, (_) => 'موكايوسو')
+      ..addAll(List.generate(playerCount - mokayusoCount, (_) => 'بريء'));
+    roles.shuffle();
+
+    for (int i = 0; i < players.length; i++) {
+      players[i].role = roles[i];
+      players[i].character = StoryEngine.getRandomCharacter();
+      players[i].storyRole = StoryEngine.getRandomStoryRole();
+    }
+
+    Navigator.push(context, MaterialPageRoute(builder: (context) => RevealScreen(players: players)));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: const Text('إعداد اللعبة 🎭', style: TextStyle(fontWeight: FontWeight.bold))),
+      body: Padding(
+        padding: const EdgeInsets.all(16.0),
+        child: Column(
+          children: [
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                const Text('عدد اللاعبين:', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+                DropdownButton<int>(
+                  value: playerCount,
+                  dropdownColor: const Color(0xFF2A2A2A),
+                  items: List.generate(9, (index) => index + 4)
+                      .map((e) => DropdownMenuItem(value: e, child: Text('$e لاعبين')))
+                      .toList(),
+                  onChanged: (val) {
+                    if (val != null) {
+                      playerCount = val;
+                      _updateControllers();
+                    }
+                  },
+                ),
+              ],
+            ),
+            const SizedBox(height: 15),
+            Expanded(
+              child: ListView.builder(
+                itemCount: _controllers.length,
+                itemBuilder: (context, index) {
+                  return Padding(
+                    padding: const EdgeInsets.only(bottom: 12),
+                    child: TextField(
+                      controller: _controllers[index],
+                      decoration: InputDecoration(
+                        labelText: 'اسم اللاعب ${index + 1}',
+                        border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
+                        filled: true,
+                        fillColor: const Color(0xFF1E1E1E),
+                      ),
+                    ),
+                  );
+                },
+              ),
+            ),
+            SizedBox(
+              width: double.infinity,
+              child: ElevatedButton(
+                onPressed: _startGame,
+                child: const Text('بدء توزيع الأدوار 🕵️‍♂️'),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class RevealScreen extends StatefulWidget {
+  final List<Player> players;
+  const RevealScreen({super.key, required this.players});
+
+  @override
+  State<RevealScreen> createState() => _RevealScreenState();
+}
+
+class _RevealScreenState extends State<RevealScreen> {
+  int currentPlayerIndex = 0;
+  bool isRevealed = false;
+
+  void _nextPlayer() {
+    if (currentPlayerIndex < widget.players.length - 1) {
+      setState(() {
+        currentPlayerIndex++;
+        isRevealed = false;
+      });
+    } else {
+      Navigator.pushReplacement(
+        context,
+        MaterialPageRoute(builder: (context) => GamePhaseScreen(players: widget.players)),
+      );
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    Player p = widget.players[currentPlayerIndex];
+
+    return Scaffold(
+      body: Center(
+        child: Padding(
+          padding: const EdgeInsets.all(20.0),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Text('الموبايل دلوقتي في إيد: ${p.name}', style: const TextStyle(fontSize: 22, fontWeight: FontWeight.bold), textAlign: TextAlign.center),
+              const SizedBox(height: 10),
+              const Text('اتأكد إن محدش باصص في الشاشة معاك!', style: TextStyle(color: Colors.grey)),
+              const SizedBox(height: 30),
+              if (!isRevealed)
+                SizedBox(
+                  width: double.infinity,
+                  child: ElevatedButton(
+                    onPressed: () => setState(() => isRevealed = true),
+                    child: const Text('اكشف دوري السري 👀'),
+                  ),
+                )
+              else
+                Container(
+                  padding: const EdgeInsets.all(20),
+                  decoration: BoxDecoration(
+                    color: p.role == 'موكايوسو' ? Colors.red.withOpacity(0.1) : Colors.blue.withOpacity(0.1),
+                    borderRadius: BorderRadius.circular(15),
+                    border: Border.all(color: p.role == 'موكايوسو' ? Colors.red : Colors.blueAccent, width: 1.5),
+                  ),
+                  child: Column(
+                    children: [
+                      Text('أنت: ${p.role}', style: TextStyle(fontSize: 32, fontWeight: FontWeight.bold, color: p.role == 'موكايوسو' ? Colors.red : Colors.blueAccent)),
+                      const SizedBox(height: 20),
+                      Text('شخصيتك: ${p.character}', style: const TextStyle(fontSize: 18, color: Colors.orangeAccent)),
+                      const SizedBox(height: 10),
+                      Text('دورك وقت الحادثة:\n${p.storyRole}', textAlign: TextAlign.center, style: const TextStyle(fontSize: 16)),
+                      const SizedBox(height: 30),
+                      SizedBox(
+                        width: double.infinity,
+                        child: ElevatedButton(
+                          onPressed: _nextPlayer,
+                          style: ElevatedButton.styleFrom(backgroundColor: Colors.grey.shade800),
+                          child: Text(currentPlayerIndex == widget.players.length - 1 ? 'ابدأ اللعبة 🔥' : 'خبي الدور وباصي الموبايل 📱'),
+                        ),
+                      )
+                    ],
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class GamePhaseScreen extends StatefulWidget {
+  final List<Player> players;
+  const GamePhaseScreen({super.key, required this.players});
+
+  @override
+  State<GamePhaseScreen> createState() => _GamePhaseScreenState();
+}
+
+class _GamePhaseScreenState extends State<GamePhaseScreen> {
+  String currentPhase = 'evidence'; 
+  String currentEvidence = '';
+  String currentCrime = '';
+  Player? selectedToEliminate;
+
+  Timer? _timer;
+  int _timeLeft = 120;
+
+  @override
+  void initState() {
+    super.initState();
+    _generateRoundData();
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    super.dispose();
+  }
+
+  void _generateRoundData() {
+    currentEvidence = StoryEngine.getRandomEvidence();
+    currentCrime = StoryEngine.getRandomCrime();
+    selectedToEliminate = null;
+  }
+
+  void _startDiscussionTimer() {
+    setState(() {
+      currentPhase = 'discussion';
+      _timeLeft = 120;
+    });
+    _timer = Timer.periodic(const Duration(seconds: 1), (timer) {
+      if (_timeLeft > 0) {
+        setState(() => _timeLeft--);
+      } else {
+        _timer?.cancel();
+        setState(() => currentPhase = 'voting');
+      }
+    });
+  }
+
+  void _skipToVoting() {
+    _timer?.cancel();
+    setState(() => currentPhase = 'voting');
+  }
+
+  void _executeVote() {
+    if (selectedToEliminate != null) {
+      setState(() {
+        selectedToEliminate!.isAlive = false;
+        _checkWinCondition();
+      });
+    }
+  }
+
+  void _checkWinCondition() {
+    int aliveInnocents = widget.players.where((p) => p.isAlive && p.role == 'بريء').length;
+    int aliveMokayuso = widget.players.where((p) => p.isAlive && p.role == 'موكايوسو').length;
+
+    if (aliveMokayuso == 0) {
+      currentPhase = 'endgame';
+      currentEvidence = 'الأبرياء كسبوا! 🏆\nتم القبض على كل الموكايوسو.';
+    } else if (aliveMokayuso >= aliveInnocents) {
+      currentPhase = 'endgame';
+      currentEvidence = 'الموكايوسو سيطروا! 💀\nالأبرياء خسروا اللعبة.';
+    } else {
+      currentPhase = 'story';
+    }
+  }
+
+  void _nextRound() {
+    setState(() {
+      _generateRoundData();
+      currentPhase = 'evidence';
+    });
+  }
+
+  String get timerString {
+    int m = _timeLeft ~/ 60;
+    int s = _timeLeft % 60;
+    return '${m.toString().padLeft(2, '0')}:${s.toString().padLeft(2, '0')}';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    List<Player> alivePlayers = widget.players.where((p) => p.isAlive).toList();
+
+    return Scaffold(
+      appBar: AppBar(title: const Text('مسرح الجريمة 🔪'), automaticallyImplyLeading: false),
+      body: Padding(
+        padding: const EdgeInsets.all(16.0),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            if (currentPhase == 'evidence') ...[
+              const Text('اكتشاف الجريمة 🔍', style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold), textAlign: TextAlign.center),
+              const SizedBox(height: 20),
+              Container(
+                padding: const EdgeInsets.all(16),
+                decoration: BoxDecoration(color: const Color(0xFF252525), borderRadius: BorderRadius.circular(10), border: Border.all(color: Colors.white24)),
+                child: Text(currentCrime, style: const TextStyle(fontSize: 18, height: 1.5)),
+              ),
+              const SizedBox(height: 15),
+              Container(
+                padding: const EdgeInsets.all(16),
+                decoration: BoxDecoration(color: Colors.blueGrey.withOpacity(0.2), borderRadius: BorderRadius.circular(10)),
+                child: Text(currentEvidence, style: const TextStyle(fontSize: 18, height: 1.5)),
+              ),
+              const Spacer(),
+              ElevatedButton(
+                onPressed: _startDiscussionTimer,
+                child: const Text('ابدأ وقت النقاش والاتهامات ⏳'),
+              ),
+            ] else if (currentPhase == 'discussion') ...[
+              const Text('وقت الاتهام 🗣️', style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold), textAlign: TextAlign.center),
+              const SizedBox(height: 10),
+              const Text('تناقشوا واستجوبوا بعض بناءً على أدواركم!', textAlign: TextAlign.center, style: TextStyle(color: Colors.grey)),
+              const Spacer(),
+              Center(
+                child: Text(timerString, style: TextStyle(fontSize: 70, fontWeight: FontWeight.bold, color: _timeLeft < 30 ? Colors.red : Colors.white)),
+              ),
+              const Spacer(),
+              ElevatedButton(
+                onPressed: _skipToVoting,
+                style: ElevatedButton.styleFrom(backgroundColor: Colors.grey.shade700),
+                child: const Text('تخطي للتصويت الآن'),
+              ),
+            ] else if (currentPhase == 'voting') ...[
+              const Text('التصويت ⚖️', style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold), textAlign: TextAlign.center),
+              const SizedBox(height: 10),
+              const Text('اختاروا الشخص اللي شاكين فيه عشان يخرج بره اللعبة.', textAlign: TextAlign.center),
+              const SizedBox(height: 15),
+              Expanded(
+                child: ListView.builder(
+                  itemCount: alivePlayers.length,
+                  itemBuilder: (context, index) {
+                    Player p = alivePlayers[index];
+                    return Card(
+                      color: const Color(0xFF2A2A2A),
+                      child: RadioListTile<Player>(
+                        title: Text(p.name, style: const TextStyle(fontWeight: FontWeight.bold)),
+                        subtitle: Text(p.character),
+                        activeColor: Colors.redAccent,
+                        value: p,
+                        groupValue: selectedToEliminate,
+                        onChanged: (val) => setState(() => selectedToEliminate = val),
+                      ),
+                    );
+                  },
+                ),
+              ),
+              ElevatedButton(
+                onPressed: selectedToEliminate == null ? null : _executeVote,
+                child: const Text('تأكيد الإقصاء 🚪'),
+              ),
+            ] else if (currentPhase == 'story') ...[
+              const Text('النتيجة 📖', style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold), textAlign: TextAlign.center),
+              const SizedBox(height: 20),
+              Container(
+                padding: const EdgeInsets.all(20),
+                decoration: BoxDecoration(color: Colors.red.withOpacity(0.1), borderRadius: BorderRadius.circular(15), border: Border.all(color: Colors.redAccent)),
+                child: Column(
+                  children: [
+                    Text('تم إقصاء: ${selectedToEliminate!.name}', style: const TextStyle(fontSize: 22, color: Colors.white)),
+                    const SizedBox(height: 15),
+                    Text('والحقيقة إنه كان: ${selectedToEliminate!.role}', style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold, color: selectedToEliminate!.role == 'موكايوسو' ? Colors.redAccent : Colors.blueAccent)),
+                    const SizedBox(height: 10),
+                    Text('كان دوره: ${selectedToEliminate!.character}', style: const TextStyle(fontSize: 16, color: Colors.grey)),
+                  ],
+                ),
+              ),
+              const Spacer(),
+              ElevatedButton(
+                onPressed: _nextRound,
+                child: const Text('بدء جولة جديدة 🔄'),
+              ),
+            ] else if (currentPhase == 'endgame') ...[
+              Text('نهاية اللعبة 🏁', style: const TextStyle(fontSize: 28, fontWeight: FontWeight.bold), textAlign: TextAlign.center),
+              const SizedBox(height: 30),
+              Text(currentEvidence, style: const TextStyle(fontSize: 24, height: 1.5), textAlign: TextAlign.center),
+              const Spacer(),
+              ElevatedButton(
+                onPressed: () => Navigator.pushReplacement(context, MaterialPageRoute(builder: (context) => const SetupScreen())),
+                child: const Text('العب من الأول 🏠'),
+              ),
+            ]
+          ],
+        ),
+      ),
+    );
+  }
+}
