@@ -1,0 +1,52 @@
+name: Build Flutter APK
+
+# الكود ده هيشتغل لما تعمل Push، أو تقدر تشغله يدوي بضغطة زرار
+on:
+  push:
+    branches:
+      - main
+      - master
+  workflow_dispatch: 
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      # 1. سحب الكود من المستودع
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      # 2. إعداد الجافا (ضرورية جداً عشان بناء الأندرويد)
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'zulu'
+          java-version: '17'
+
+      # 3. إعداد بيئة فلاتر
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: 'stable'
+          # لو عايز إصدار فلاتر معين، تقدر تكتبه هنا، وإلا هيسحب أحدث إصدار مستقر
+
+      # 4. تحميل الحزم (Dependencies)
+      - name: Install dependencies
+        # لو مشروعك جوه فولدر فرعي، شيل علامة # من السطر اللي تحت واكتب اسم الفولدر
+        # working-directory: ./اسم_الفولدر_بتاعك
+        run: flutter pub get
+
+      # 5. بناء تطبيق الأندرويد (APK)
+      - name: Build APK
+        # لو مشروعك جوه فولدر فرعي، شيل علامة # من السطر اللي تحت واكتب اسم الفولدر
+        # working-directory: ./اسم_الفولدر_بتاعك
+        run: flutter build apk --release
+
+      # 6. رفع ملف الـ APK عشان يظهرلك زرار التحميل في جيت هب
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-apk
+          # لو مشروعك جوه فولدر فرعي، زود اسم الفولدر قبل كلمة build
+          path: build/app/outputs/flutter-apk/app-release.apk
